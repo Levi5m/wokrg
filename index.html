@@ -1,0 +1,1230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Macho Menu</title>
+<style>
+  :root { 
+    --bg: rgba(0,0,0,0.85);
+    --accent: #4D94FF;
+    --hover: #4D94FF;
+    --border: rgba(77, 148, 255, 0.3);
+    --sidebar: #4D94FF;
+  }
+  body { 
+    margin:0; 
+    background:transparent; 
+    font-family:'Segoe UI',Tahoma,sans-serif; 
+    height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    overflow: hidden;
+  }
+  .menu-wrapper { 
+    display:flex; 
+    align-items:center;
+    justify-content: flex-start;
+    height: 100vh;
+    gap:6px;
+    padding-left: 30px;
+    position: relative;
+  }
+  .sidebar {
+    width:8px;
+    background:#111;
+    border-radius:4px;
+    box-shadow:inset 0 0 3px #000;
+    height: 200px;
+    max-height: 400px;
+    position: relative;
+    flex-shrink: 0;
+    overflow: hidden;
+  }
+  .sidebar-thumb {
+    position: absolute;
+    width: 100%;
+    height: 40px;
+    background: var(--sidebar);
+    border-radius: 4px;
+    top: 0;
+    transition: top 0.2s ease;
+    box-shadow: 0 0 4px rgba(77, 148, 255, 0.6);
+  }
+  .menu-container { 
+    width:375px; 
+    background:var(--bg);
+    border-radius:0px; 
+    box-shadow:0 8px 32px rgba(0,0,0,0.8); 
+    overflow:visible;
+    border: 1px solid rgba(255,255,255,0.1);
+    display: flex;
+    flex-direction: column;
+    max-height: 520px;
+    position: relative;
+  }
+  .header-image { 
+    width:100%;
+    height:90px; 
+    object-fit:cover; 
+    display:block;
+    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+    flex-shrink: 0;
+    border-radius: 4px 4px 0 0;
+  }
+  .tabs-container {
+    display: flex;
+    background: #000;
+    border-radius: 0 0 4px 4px;
+    overflow: hidden;
+    padding: 0;
+  }
+  .tab {
+    flex: 1;
+    text-align: center;
+    padding: 8px 12px;
+    font-size: 11px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    background: transparent;
+    color: white;
+    border: none;
+    white-space: nowrap;
+  }
+  .tab.active {
+    background: linear-gradient(0deg, rgb(77, 148, 255) 0%, transparent 100%);
+  }
+  .menu-header { 
+    background:#000;
+    color:#fff; 
+    font-size:12px; 
+    padding:8px 16px;
+    font-weight:600; 
+    text-align:left;
+    letter-spacing:0.5px;
+    border-bottom: none;
+    flex-shrink: 0;
+    border-radius: 0 0 4px 4px;
+    display: none;
+  }
+  .menu-section { 
+    display:none; 
+    padding:0px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    flex: 1;
+    max-height: 340px;
+  }
+  .menu-section.active { 
+    display:flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+  #players-list, #weapons-list, #pedchanger-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+  .menu-section::-webkit-scrollbar {
+    width: 0px;
+    display: none;
+  }
+  .menu-item { 
+    padding:5px 16px;
+    margin:0;
+    color:#fff; 
+    font-size:11px;
+    font-weight:600; 
+    display:flex; 
+    justify-content:space-between; 
+    align-items:center; 
+    user-select:none; 
+    cursor:pointer;
+    border-radius:2px;
+    transition: all 0.2s ease;
+    background:transparent;
+    min-height: 20px;
+  }
+  .menu-item:hover {
+    background:rgba(77, 148, 255, 0.15);
+    box-shadow:inset 0 0 0 1px rgba(77, 148, 255, 0.4);
+  }
+  .menu-item.selected { 
+    background:rgba(77, 148, 255, 0.2);
+    box-shadow:inset 0 0 0 1px rgba(77, 148, 255, 0.6);
+  }
+  .menu-item .arrow {
+    color: rgba(255,255,255,0.6);
+    font-size:14px;
+  }
+  .submenu-header { 
+    font-weight:600; 
+    padding:5px 16px;
+    margin:0;
+    color:#fff; 
+    cursor:pointer;
+    font-size:11px;
+    transition: all 0.2s ease;
+    border-radius:2px;
+    min-height: 20px;
+    flex-shrink: 0;
+  }
+  .submenu-header:hover {
+    background:rgba(77, 148, 255, 0.15);
+    box-shadow:inset 0 0 0 1px rgba(77, 148, 255, 0.4);
+  }
+  .pill { 
+    display:flex; 
+    align-items:center; 
+    justify-content: flex-start;
+    gap:0; 
+    padding:0px; 
+    border-radius:10px;
+    background:rgba(0,0,0,0.9);
+    border: none;
+    width: 32px;
+    height: 16px;
+    position: relative;
+    transition: background 0.3s ease;
+    cursor: pointer;
+  }
+  .pill.on {
+    background:rgba(0,0,0,0.9);
+  }
+  .toggle-circle { 
+    width:12px;
+    height:12px;
+    border-radius:50%; 
+    background:rgba(255,255,255,0.95);
+    border:none;
+    position: absolute;
+    left: 2px;
+    transition: all 0.3s ease;
+  }
+  .pill.on .toggle-circle { 
+    background:#4D94FF;
+    box-shadow:none;
+    left: 18px;
+  }
+  .pill-label {
+    display: none;
+  }
+
+  /* INPUT BOX STYLES - UPDATED TO MATCH THE OTHER CODE */
+  .input-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0,0,0,0.6);
+    backdrop-filter: blur(5px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 10000;
+    display: none;
+  }
+  .input-box {
+    background: var(--bg);
+    padding: 25px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    width: 400px;
+    text-align: center;
+  }
+  .input-box h3 {
+    margin-bottom: 15px;
+    font-size: 18px;
+    color: #fff;
+    font-weight: 600;
+  }
+  .input-box input {
+    width: 100%;
+    padding: 12px;
+    background: rgba(0,0,0,0.3);
+    border: 1px solid var(--border);
+    color: #fff;
+    border-radius: 6px;
+    font-size: 16px;
+    text-align: center;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    font-family: 'Segoe UI', Tahoma, sans-serif;
+  }
+  .input-box input:focus { 
+    outline: none; 
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px rgba(77, 148, 255, 0.2);
+  }
+  .input-box input:hover {
+    border-color: rgba(77, 148, 255, 0.6);
+  }
+  .input-box small {
+    color: rgba(255,255,255,0.7);
+    margin-top: 10px;
+    display: block;
+    font-size: 12px;
+  }
+
+  .menu-footer { 
+    background:#000;
+    color:#fff; 
+    font-size:10px;
+    padding:8px 16px;
+    display:flex; 
+    justify-content:space-between; 
+    align-items:center;
+    border-top: none;
+    flex-shrink: 0;
+    border-radius: 4px;
+  }
+  .menu-footer .version {
+    font-weight:600;
+    color:#fff;
+  }
+  #player-header {
+    color:#fff; 
+    font-weight:500; 
+    margin:0;
+    padding:4px 16px;
+    border-bottom:1px solid rgba(255,255,255,0.1);
+    font-size:12px;
+    flex-shrink: 0;
+  }
+
+  .floating-header {
+    position: absolute;
+    top: -125px;
+    left: 0;
+    width: 375px;
+    z-index: 20;
+  }
+
+  .floating-footer {
+    position: absolute;
+    bottom: -35px; 
+    left: 0;
+    width: 375px;
+    z-index: 20;
+  }
+
+  /* NEW STYLES FOR SPAWN CODES ON RIGHT */
+  .menu-item-content {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+  }
+
+  .category-name {
+    flex: 1;
+    text-align: left;
+  }
+
+  .spawn-code {
+    font-size: 11px;
+    color: #fff;
+    text-align: right;
+    margin-left: 10px;
+    flex-shrink: 0;
+  }
+
+  /* INPUT ITEM STYLES */
+  .input-item {
+    padding: 8px 16px;
+    margin: 0;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 600;
+    display: flex;
+    flex-direction: column;
+    user-select: none;
+    cursor: pointer;
+    border-radius: 2px;
+    transition: all 0.2s ease;
+    background: transparent;
+    min-height: 40px;
+  }
+
+  .input-item:hover {
+    background: rgba(77, 148, 255, 0.15);
+    box-shadow: inset 0 0 0 1px rgba(77, 148, 255, 0.4);
+  }
+
+  .input-item.selected {
+    background: rgba(77, 148, 255, 0.2);
+    box-shadow: inset 0 0 0 1px rgba(77, 148, 255, 0.6);
+  }
+
+  .input-label {
+    font-size: 10px;
+    color: rgba(255,255,255,0.7);
+    margin-bottom: 4px;
+  }
+
+  .input-value {
+    font-size: 11px;
+    color: #fff;
+    background: rgba(0,0,0,0.3);
+    border: 1px solid rgba(255,255,255,0.1);
+    padding: 4px 8px;
+    border-radius: 3px;
+    min-height: 20px;
+    transition: all 0.2s ease;
+  }
+
+  .input-item:hover .input-value,
+  .input-item.selected .input-value {
+    border-color: var(--accent);
+    background: rgba(0,0,0,0.6);
+  }
+
+  /* FIXED MAIN MENU TAB STYLES - LEFT ALIGNED */
+  .main-menu-tab {
+    text-align: left;
+    padding: 8px 20px;
+    font-size: 11px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    background: linear-gradient(0deg, rgb(77, 148, 255) 0%, transparent 100%);
+    color: white;
+    border: none;
+    white-space: nowrap;
+    width: auto;
+    flex: none;
+  }
+</style>
+</head>
+<body>
+<div class="menu-wrapper">
+  <div class="sidebar" id="sidebar">
+    <div class="sidebar-thumb" id="sidebar-thumb"></div>
+  </div>
+  
+  <div class="menu-container" id="menu" style="display:block;">
+    <div class="floating-header">
+      <img class="header-image" src="https://cdn.discordapp.com/attachments/967779721272233984/1434598090911911966/87c560554fc7c25b93b672275ba07f5f.png?ex=6908e916&is=69079796&hm=8ef033489e3f1488819ed94bb993079b1f1272173060f7da3fab0dc39380d43b&" onerror="this.style.background='linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%)';this.src='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'">
+      <div class="tabs-container" id="tabs-container">
+        <div class="main-menu-tab">Main Menu</div>
+      </div>
+    </div>
+
+    <!-- MAIN MENU - Only shows main categories -->
+    <div class="menu-section active" id="main-menu">
+      <div class="menu-item" data-id="self" data-submenu="self-menu">Self <span class="arrow">›</span></div>
+      <div class="menu-item" data-id="misc" data-submenu="misc-menu">Misc <span class="arrow">›</span></div>
+      <div class="menu-item" data-id="teleport" data-submenu="teleport-menu">Teleport <span class="arrow">›</span></div>
+      <div class="menu-item" data-id="players" data-submenu="players-menu">Players <span class="arrow">›</span></div>
+      <div class="menu-item" data-id="weapons" data-submenu="weapons-menu">Weapons <span class="arrow">›</span></div>
+      <div class="menu-item" data-id="vehicle" data-submenu="vehicle-menu">Vehicle <span class="arrow">›</span></div>
+      <div class="menu-item" data-id="events" data-submenu="events-menu">Events <span class="arrow">›</span></div>
+      <div class="menu-item" data-id="emotes" data-submenu="emotes-menu">Emotes <span class="arrow">›</span></div>
+      <div class="menu-item" data-id="settings" data-submenu="settings-menu">Settings <span class="arrow">›</span></div>
+    </div>
+
+    <div class="menu-section" id="self-menu">
+      <div class="submenu-header" data-back>‹ Back</div>
+    </div>
+
+    <div class="menu-section" id="self-menu-test">
+      <div class="submenu-header" data-back>‹ Back</div>
+      <div id="pedchanger-list"></div>
+    </div>
+
+    <div class="menu-section" id="misc-menu">
+      <div class="submenu-header" data-back>‹ Back</div>
+    </div>
+
+    <div class="menu-section" id="teleport-menu">
+      <div class="submenu-header" data-back>‹ Back</div>
+    </div>
+
+    <div class="menu-section" id="players-menu">
+      <div class="submenu-header" data-back>‹ Back</div>
+      <div id="players-list"></div>
+    </div>
+
+    <div class="menu-section" id="weapons-menu">
+      <div class="submenu-header" data-back>‹ Back</div>
+      <div id="weapons-list"></div>
+    </div>
+
+    <div class="menu-section" id="vehicle-menu">
+      <div class="submenu-header" data-back>‹ Back</div>
+    </div>
+
+    <div class="menu-section" id="events-menu">
+      <div class="submenu-header" data-back>‹ Back</div>
+    </div>
+
+    <div class="menu-section" id="emotes-menu">
+      <div class="submenu-header" data-back>‹ Back</div>
+    </div>
+
+    <div class="menu-section" id="settings-menu">
+      <div class="submenu-header" data-back>‹ Back</div>
+    </div>
+
+    <div class="menu-section" id="player-submenu">
+      <div class="submenu-header" data-back>‹ Back</div>
+      <div id="player-header"></div>
+    </div>
+
+    <div class="floating-footer">
+      <div class="menu-footer"><span class="version">XL.lua - beta</span> <span id="menu-counter">1/9</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- INPUT BOX OVERLAY (initially hidden) -->
+<div class="input-overlay" id="input-overlay">
+  <div class="input-box">
+    <h3 id="input-title">Test Input Box</h3>
+    <input type="text" id="input-field" placeholder="Type your test text here...">
+    <small>Press Enter to submit, Escape to cancel</small>
+  </div>
+</div>
+
+<script>
+(function(){
+  let currentMenu = "main-menu";
+  let currentIndex = 0;
+  let menuHistory = [];
+  window.currentPlayerId = null;
+  
+  // Input box state
+  let inputBoxVisible = false;
+  let currentInputItem = null;
+  
+  // Tab management
+  let activeTabs = ["Main Menu"];
+  let currentTab = 0;
+  let submenuTabs = {};
+  let currentSubmenuTab = 0;
+
+  const toggleStates = {
+    invis: false,
+    noclip: false,
+    godmode: false,
+    fastrun: false,
+    superjump: false,
+    maxstamina: false,
+    noragdoll: false,
+    txids: false,
+    spectate: false,
+    tazeall: false,
+    superpunch: false,
+    throwfromvehicle: false
+  };
+
+  // Tab content for self menu
+  const selfMenuTabs = {
+    "Main": [
+      { id: "revive_native", text: "Native Revive", type: "action" },
+      { id: "revive_script", text: "Script Revive", type: "action" },
+      { id: "heal", text: "Heal", type: "action" },
+      { id: "clean", text: "Clean", type: "action" },
+      { id: "invisible", text: "Invisibility", type: "toggle", pillId: "invis-pill" },
+      { id: "noclip", text: "No Clip", type: "toggle", pillId: "noclip-pill" },
+      { id: "godmode", text: "Godmode", type: "toggle", pillId: "godmode-pill" },
+      { id: "fastrun", text: "Fast Run", type: "toggle", pillId: "fastrun-pill" },
+      { id: "superjump", text: "Super Jump", type: "toggle", pillId: "superjump-pill" },
+      { id: "maxstamina", text: "Max Stamina", type: "toggle", pillId: "maxstamina-pill" },
+      { id: "noragdoll", text: "No Ragdoll", type: "toggle", pillId: "noragdoll-pill" },
+      { id: "super_punch", text: "Super Punch", type: "toggle", pillId: "superpunch-pill" },
+      { id: "throw_from_vehicle", text: "Throw From Vehicle", type: "toggle", pillId: "throwfromvehicle-pill" }
+    ],
+    "Ped Changer": []
+  };
+
+  const menuData = {
+    "self-menu": selfMenuTabs["Main"],
+    "misc-menu": [
+      { id: "accheck", text: "Anti Cheat Checker", type: "action" },
+      { id: "tazeall", text: "Taze All", type: "toggle", pillId: "tazeall-pill" },
+      { id: "txids", text: "Toggle IDs", type: "toggle", pillId: "txids-pill" },
+      { id: "spawn_prop", text: "Spawn Prop", type: "action" },
+      { id: "crash_players", text: "Crash Players", type: "action" },
+      { id: "test_input", text: "Test Input Box", type: "input", placeholder: "Type something here..." }  // UPDATED: Changed to match Lua
+    ],
+    "teleport-menu": [
+      { id: "tp_waypoint", text: "Teleport to Waypoint", type: "action" },
+      { id: "tp_legion", text: "Teleport to Legion Square", type: "action" },
+      { id: "tp_grove", text: "Teleport to Grove Street", type: "action" },
+      { id: "tp_mazebank", text: "Teleport to Maze Bank Roof", type: "action" },
+      { id: "tp_sandy", text: "Teleport to Sandy Shores", type: "action" },
+      { id: "tp_airport", text: "Teleport to Airport", type: "action" },
+      { id: "tp_chiliad", text: "Teleport to Mount Chiliad", type: "action" }
+    ],
+    "vehicle-menu": [
+      { id: "vehicle_placeholder", text: "Vehicle Options Coming Soon...", type: "action" }
+    ],
+    "events-menu": [
+      { id: "events_placeholder", text: "Events Coming Soon...", type: "action" }
+    ],
+    "emotes-menu": [
+      { id: "emotes_placeholder", text: "Emotes Coming Soon...", type: "action" }
+    ],
+    "settings-menu": [
+      { id: "settings_placeholder", text: "Settings Coming Soon...", type: "action" }
+    ],
+    "player-submenu": [
+      { id: "spectate", text: "Spectate Player", type: "toggle", pillId: "spectate-pill" },
+      { id: "cage", text: "Cage Player", type: "action" },
+      { id: "taze", text: "Taze Player", type: "action" },
+      { id: "kill", text: "Kill Player", type: "action" },
+      { id: "teleport", text: "Teleport To Player", type: "action" },
+      { id: "clone", text: "Clone Player Outfit", type: "action" }
+    ]
+  };
+
+  // Input box functions
+  function showInputBox(item) {
+    inputBoxVisible = true;
+    currentInputItem = item;
+    
+    // Update input box elements
+    document.getElementById('input-title').textContent = item.text || "Input Box";
+    const inputField = document.getElementById('input-field');
+    inputField.placeholder = item.placeholder || "Type here...";
+    inputField.value = item.value || "";
+    
+    // Show the input box
+    document.getElementById('input-overlay').style.display = 'flex';
+    
+    // Focus the input field
+    setTimeout(() => {
+      inputField.focus();
+      inputField.select();
+    }, 100);
+  }
+
+  function hideInputBox() {
+    inputBoxVisible = false;
+    currentInputItem = null;
+    document.getElementById('input-overlay').style.display = 'none';
+  }
+
+  function submitInput() {
+    const inputField = document.getElementById('input-field');
+    const value = inputField.value;
+    
+    if (currentInputItem && window.parent) {
+      // Send the input value back to Lua
+      window.parent.postMessage({
+        action: 'input_submitted',
+        itemId: currentInputItem.id,
+        value: value
+      }, '*');
+    }
+    
+    hideInputBox();
+  }
+
+  function updateTabs() {
+    const tabsContainer = document.getElementById("tabs-container");
+    tabsContainer.innerHTML = "";
+    
+    if (activeTabs.length === 1) {
+      const tab = document.createElement("div");
+      tab.className = "main-menu-tab";
+      tab.textContent = activeTabs[0];
+      tabsContainer.appendChild(tab);
+    } else {
+      activeTabs.forEach((tabName, index) => {
+        const tab = document.createElement("div");
+        tab.className = "tab" + (index === currentTab ? " active" : "");
+        tab.textContent = tabName;
+        tab.dataset.index = index;
+        tabsContainer.appendChild(tab);
+      });
+    }
+  }
+
+  function switchTab(index) {
+    if (index < 0 || index >= activeTabs.length) return;
+    currentTab = index;
+    
+    if (currentMenu === "self-menu") {
+      currentSubmenuTab = index;
+      populateSubmenu("self-menu");
+    }
+    
+    updateTabs();
+  }
+
+  function updateAllToggleIndicators() {
+    const pillMap = {
+      'invis-pill': toggleStates.invis,
+      'noclip-pill': toggleStates.noclip,
+      'godmode-pill': toggleStates.godmode,
+      'fastrun-pill': toggleStates.fastrun,
+      'superjump-pill': toggleStates.superjump,
+      'maxstamina-pill': toggleStates.maxstamina,
+      'noragdoll-pill': toggleStates.noragdoll,
+      'txids-pill': toggleStates.txids,
+      'spectate-pill': toggleStates.spectate,
+      'tazeall-pill': toggleStates.tazeall,
+      'superpunch-pill': toggleStates.superpunch,
+      'throwfromvehicle-pill': toggleStates.throwfromvehicle
+    };
+
+    Object.keys(pillMap).forEach(pillId => {
+      const pill = document.getElementById(pillId);
+      if (pill) {
+        pill.classList.toggle('on', pillMap[pillId]);
+      }
+    });
+  }
+
+  function updateToggleIndicator(pillId, state) {
+    const pill = document.getElementById(pillId);
+    if (pill) {
+      pill.classList.toggle('on', state);
+    }
+  }
+
+  function populateSubmenu(menuId) {
+    const menuSection = document.getElementById(menuId);
+    if (!menuSection) return;
+
+    const backButton = menuSection.querySelector('.submenu-header[data-back]');
+    menuSection.innerHTML = '';
+    if (backButton) menuSection.appendChild(backButton);
+
+    let menuItems = [];
+    if (menuId === "self-menu" && submenuTabs["self-menu"]) {
+      const tabNames = Object.keys(selfMenuTabs);
+      const currentTabName = tabNames[currentSubmenuTab];
+      menuItems = selfMenuTabs[currentTabName] || [];
+      
+      activeTabs = tabNames;
+      currentTab = currentSubmenuTab;
+      updateTabs();
+    } else {
+      menuItems = menuData[menuId] || [];
+    }
+    
+    menuItems.forEach(item => {
+      let menuItem;
+      
+      if (item.type === "input") {
+        // Create input item
+        menuItem = document.createElement("div");
+        menuItem.className = "input-item";
+        menuItem.dataset.id = item.id;
+        menuItem.dataset.type = "input";
+        
+        const label = document.createElement("div");
+        label.className = "input-label";
+        label.textContent = item.text;
+        
+        const value = document.createElement("div");
+        value.className = "input-value";
+        value.textContent = item.value || item.placeholder || "Click to type...";
+        
+        menuItem.appendChild(label);
+        menuItem.appendChild(value);
+      } else {
+        // Create regular menu item
+        menuItem = document.createElement("div");
+        menuItem.className = "menu-item";
+        menuItem.dataset.id = item.id;
+        
+        const textSpan = document.createElement("span");
+        textSpan.textContent = item.text;
+        menuItem.appendChild(textSpan);
+
+        if (item.type === "toggle" && item.pillId) {
+          const pill = document.createElement("div");
+          pill.className = "pill";
+          pill.id = item.pillId;
+          
+          const toggleCircle = document.createElement("div");
+          toggleCircle.className = "toggle-circle";
+          toggleCircle.id = item.pillId + "-dot";
+          
+          pill.appendChild(toggleCircle);
+          menuItem.appendChild(pill);
+        }
+      }
+
+      menuSection.appendChild(menuItem);
+    });
+
+    updateAllToggleIndicators();
+    updateSelection(0);
+  }
+
+  function updateSidebarHeight(){
+    const menuSection = document.getElementById(currentMenu);
+    if(!menuSection) return;
+    
+    const items = document.querySelectorAll(`#${currentMenu} .menu-item[data-id], #${currentMenu} .submenu-header[data-back], #${currentMenu} .input-item`);
+    const visibleItems = Array.from(items).filter(item => {
+      return item.offsetParent !== null;
+    });
+    
+    const sidebar = document.getElementById("sidebar");
+    const sidebarThumb = document.getElementById("sidebar-thumb");
+    const menuContainer = document.getElementById("menu");
+    
+    if(visibleItems.length > 0 && sidebar && menuContainer){
+      const firstItem = visibleItems[0];
+      const menuRect = menuContainer.getBoundingClientRect();
+      const firstRect = firstItem.getBoundingClientRect();
+      
+      let offsetFromTop = firstRect.top - menuRect.top;
+      offsetFromTop = Math.max(0, offsetFromTop);
+      
+      const sectionHeight = menuSection.offsetHeight;
+      let height = Math.min(sectionHeight, 400);
+      
+      sidebar.style.marginTop = offsetFromTop + "px";
+      sidebar.style.height = height + "px";
+      
+      const scrollableContent = menuSection.scrollHeight;
+      const visibleContent = menuSection.clientHeight;
+      
+      if(scrollableContent > visibleContent) {
+        const thumbRatio = visibleContent / scrollableContent;
+        const thumbHeight = Math.max(30, height * thumbRatio);
+        sidebarThumb.style.height = thumbHeight + "px";
+      } else {
+        sidebarThumb.style.height = height + "px";
+      }
+    }
+  }
+
+  function updateScrollThumb(index, totalItems){
+    const menuSection = document.getElementById(currentMenu);
+    const sidebarThumb = document.getElementById("sidebar-thumb");
+    const sidebar = document.getElementById("sidebar");
+    
+    if(!sidebarThumb || !sidebar || !menuSection || totalItems <= 1) return;
+    
+    const scrollableContent = menuSection.scrollHeight;
+    const visibleContent = menuSection.clientHeight;
+    
+    if(scrollableContent > visibleContent) {
+      const scrollPercentage = menuSection.scrollTop / (scrollableContent - visibleContent);
+      const maxThumbScroll = sidebar.offsetHeight - sidebarThumb.offsetHeight;
+      const thumbPosition = scrollPercentage * maxThumbScroll;
+      sidebarThumb.style.top = Math.max(0, Math.min(maxThumbScroll, thumbPosition)) + "px";
+    } else {
+      sidebarThumb.style.top = "0px";
+    }
+  }
+
+  function scrollSelectedIntoView(index) {
+    const items = document.querySelectorAll(`#${currentMenu} .menu-item[data-id], #${currentMenu} .input-item`);
+    const menuSection = document.getElementById(currentMenu);
+    
+    if(items[index] && menuSection) {
+      items[index].scrollIntoView({
+        behavior: 'smooth',
+        block: 'nearest'
+      });
+      
+      setTimeout(() => {
+        const totalItems = items.length;
+        updateScrollThumb(index, totalItems);
+      }, 100);
+    }
+  }
+
+  function setMenu(id){
+    if (currentMenu !== id) {
+      menuHistory.push({menu: currentMenu, index: currentIndex});
+    }
+    
+    document.querySelectorAll(".menu-section").forEach(s=>s.classList.remove("active"));
+    const t=document.getElementById(id);
+    if(t){ 
+      t.classList.add("active"); 
+      currentMenu=id; 
+      currentIndex = 0;
+      
+      if (id === "self-menu") {
+        submenuTabs["self-menu"] = Object.keys(selfMenuTabs);
+        currentSubmenuTab = 0;
+      } else {
+        activeTabs = ["Main Menu"];
+        currentTab = 0;
+        updateTabs();
+      }
+      
+      if (id !== "main-menu" && id !== "players-menu" && id !== "weapons-menu" && id !== "self-menu-test") {
+        populateSubmenu(id);
+      }
+      
+      updateAllToggleIndicators();
+    }
+    setTimeout(updateSidebarHeight, 100);
+  }
+
+  function goBack(){
+    if(menuHistory.length > 0){
+      const prev = menuHistory.pop();
+      
+      if (prev.menu === "main-menu") {
+        activeTabs = ["Main Menu"];
+        currentTab = 0;
+        updateTabs();
+      }
+      
+      setMenu(prev.menu);
+      updateSelection(prev.index);
+    } else {
+      activeTabs = ["Main Menu"];
+      currentTab = 0;
+      updateTabs();
+      setMenu("main-menu");
+    }
+  }
+
+  function updateSelection(idx){
+    const items = document.querySelectorAll(`#${currentMenu} .menu-item[data-id], #${currentMenu} .input-item`);
+    if(items.length === 0) return;
+    
+    items.forEach((it,i)=>it.classList.toggle("selected",i===idx));
+    currentIndex = idx;
+    
+    if(items[idx]) {
+      scrollSelectedIntoView(idx);
+    }
+    
+    const totalItems = items.length;
+    document.getElementById("menu-counter").textContent = (idx+1) + "/" + totalItems;
+    updateSidebarHeight();
+    updateScrollThumb(idx, totalItems);
+  }
+
+  document.addEventListener('keydown', function(e) {
+    // If input box is visible, handle input box keys
+    if (inputBoxVisible) {
+      switch(e.key) {
+        case 'Enter':
+          e.preventDefault();
+          submitInput();
+          break;
+        case 'Escape':
+          e.preventDefault();
+          hideInputBox();
+          break;
+        case 'Backspace':
+          // Allow backspace in input field
+          break;
+        default:
+          // Allow typing in input field
+          break;
+      }
+      return;
+    }
+
+    // Tab navigation with E and Q - only for self menu
+    if((currentMenu === "self-menu" || currentMenu === "self-menu-test") && 
+       (e.key.toLowerCase() === 'e' || e.key.toLowerCase() === 'q')) {
+      e.preventDefault();
+      if(e.key.toLowerCase() === 'e') {
+        switchTab((currentTab + 1) % activeTabs.length);
+      } else {
+        switchTab((currentTab - 1 + activeTabs.length) % activeTabs.length);
+      }
+      return;
+    }
+
+    const items = document.querySelectorAll(`#${currentMenu} .menu-item[data-id], #${currentMenu} .input-item`);
+    const totalItems = items.length;
+    
+    if(totalItems === 0) return;
+
+    switch(e.key) {
+      case 'ArrowDown':
+        e.preventDefault();
+        updateSelection((currentIndex + 1) % totalItems);
+        break;
+      case 'ArrowUp':
+        e.preventDefault();
+        updateSelection((currentIndex - 1 + totalItems) % totalItems);
+        break;
+      case 'ArrowRight':
+      case 'Enter':
+        e.preventDefault();
+        const selectedItem = items[currentIndex];
+        if(selectedItem) {
+          if(selectedItem.dataset.submenu) {
+            setMenu(selectedItem.dataset.submenu);
+          } else if(selectedItem.dataset.type === "input") {
+            // Handle input item selection
+            const itemData = menuData[currentMenu]?.find(item => item.id === selectedItem.dataset.id);
+            if (itemData) {
+              showInputBox(itemData);
+            }
+          } else {
+            // Send action to Lua
+            if (window.parent) {
+              window.parent.postMessage({
+                action: 'menu_action',
+                itemId: selectedItem.dataset.id,
+                menu: currentMenu
+              }, '*');
+            }
+          }
+        }
+        break;
+      case 'ArrowLeft':
+      case 'Backspace':
+        e.preventDefault();
+        if(currentMenu !== "main-menu") {
+          goBack();
+        }
+        break;
+    }
+  });
+
+  document.addEventListener('click', function(e) {
+    if(e.target.classList.contains('submenu-header') && e.target.hasAttribute('data-back')) {
+      goBack();
+    }
+  });
+
+  // Handle input field clicks to prevent menu navigation
+  document.getElementById('input-field')?.addEventListener('click', function(e) {
+    e.stopPropagation();
+  });
+
+  window.addEventListener('load', function() {
+    Object.keys(menuData).forEach(menuId => {
+      populateSubmenu(menuId);
+    });
+    
+    updateTabs();
+    
+    setTimeout(updateSidebarHeight, 200);
+    
+    document.querySelectorAll('.menu-section').forEach(section => {
+      section.addEventListener('scroll', function() {
+        const items = document.querySelectorAll(`#${currentMenu} .menu-item[data-id], #${currentMenu} .input-item`);
+        updateScrollThumb(0, items.length);
+      });
+    });
+  });
+
+  window.addEventListener("message", function(event){
+    const d = event.data;
+    if(!d) return;
+
+    if(d.action==="show"){ 
+      document.getElementById("menu").style.display="flex"; 
+      updateAllToggleIndicators();
+      setTimeout(updateSidebarHeight, 100);
+    }
+    if(d.action==="hide"){ 
+      document.getElementById("menu").style.display="none"; 
+    }
+    
+    // Input box handling
+    if(d.action==="show_input_box"){
+      showInputBox(d.item || { text: "Input Box", placeholder: "Type here..." });
+    }
+    if(d.action==="hide_input_box"){
+      hideInputBox();
+    }
+    if(d.action==="update_input_box"){
+      const inputField = document.getElementById('input-field');
+      if (inputField && d.text !== undefined) {
+        inputField.value = d.text;
+      }
+    }
+    
+    // Update input item value in menu
+    if(d.action==="update_input_value"){
+      const items = document.querySelectorAll(`#${currentMenu} .input-item`);
+      items.forEach(item => {
+        if(item.dataset.id === d.itemId) {
+          const valueElement = item.querySelector('.input-value');
+          if(valueElement) {
+            valueElement.textContent = d.value || "Click to type...";
+          }
+        }
+      });
+    }
+    
+    // Tab management
+    if(d.action==="setTabs"){
+      activeTabs = d.tabs || ["Main Menu"];
+      currentTab = 0;
+      updateTabs();
+    }
+    if(d.action==="setTabIndex"){
+      switchTab(d.index);
+    }
+    
+    // Toggle states
+    if(d.action==="set_invis"){
+      toggleStates.invis = !!d.data.on;
+      updateToggleIndicator("invis-pill", toggleStates.invis);
+    }
+    if(d.action==="set_txids"){
+      toggleStates.txids = !!d.data.on;
+      updateToggleIndicator("txids-pill", toggleStates.txids);
+    }
+    if(d.action==="set_noclip"){
+      toggleStates.noclip = !!d.data.on;
+      updateToggleIndicator("noclip-pill", toggleStates.noclip);
+    }
+    if(d.action==="set_spectate"){
+      toggleStates.spectate = !!d.data.on;
+      updateToggleIndicator("spectate-pill", toggleStates.spectate);
+    }
+    if(d.action==="set_godmode"){
+      toggleStates.godmode = !!d.data.on;
+      updateToggleIndicator("godmode-pill", toggleStates.godmode);
+    }
+    if(d.action==="set_fastrun"){
+      toggleStates.fastrun = !!d.data.on;
+      updateToggleIndicator("fastrun-pill", toggleStates.fastrun);
+    }
+    if(d.action==="set_superjump"){
+      toggleStates.superjump = !!d.data.on;
+      updateToggleIndicator("superjump-pill", toggleStates.superjump);
+    }
+    if(d.action==="set_maxstamina"){
+      toggleStates.maxstamina = !!d.data.on;
+      updateToggleIndicator("maxstamina-pill", toggleStates.maxstamina);
+    }
+    if(d.action==="set_noragdoll"){
+      toggleStates.noragdoll = !!d.data.on;
+      updateToggleIndicator("noragdoll-pill", toggleStates.noragdoll);
+    }
+    if(d.action==="set_tazeall"){
+      toggleStates.tazeall = !!d.data.on;
+      updateToggleIndicator("tazeall-pill", toggleStates.tazeall);
+    }
+    if(d.action==="set_superpunch"){
+      toggleStates.superpunch = !!d.data.on;
+      updateToggleIndicator("superpunch-pill", toggleStates.superpunch);
+    }
+    if(d.action==="set_throwfromvehicle"){
+      toggleStates.throwfromvehicle = !!d.data.on;
+      updateToggleIndicator("throwfromvehicle-pill", toggleStates.throwfromvehicle);
+    }
+    
+    if(d.action==="set_initial_states"){
+      if(d.data) {
+        Object.assign(toggleStates, d.data);
+        updateAllToggleIndicators();
+      }
+    }
+    
+    if(d.action==="sync_toggle_states"){
+      if(d.data) {
+        Object.assign(toggleStates, d.data);
+        updateAllToggleIndicators();
+      }
+    }
+    
+    if(d.action==="submenu_open") {
+      setMenu(d.menu);
+    }
+    if(d.action==="highlight") {
+      updateSelection(d.index||0);
+    }
+    if(d.action==="update_players"){
+      const list=document.getElementById("players-list");
+      list.innerHTML="";
+      (d.players||[]).forEach((p)=>{
+        const item=document.createElement("div");
+        item.className="menu-item";
+        item.dataset.id="player_" + p.id;
+        item.dataset.playerId = p.id;
+        item.dataset.playerName = p.name;
+        item.dataset.playerDist = p.dist;
+        item.dataset.submenu = "player-submenu";
+        item.textContent=`${p.name} [${p.id}] - ${Math.floor(p.dist)}m`;
+        list.appendChild(item);
+      });
+      setTimeout(updateSidebarHeight, 100);
+    }
+    if(d.action==="update_weapons"){
+      const list=document.getElementById("weapons-list");
+      list.innerHTML="";
+      (d.weapons||[]).forEach((w)=>{
+        const item=document.createElement("div");
+        item.className="menu-item";
+        item.dataset.id=w.id;
+        if(w.category) {
+          item.dataset.category = w.category;
+        }
+        
+        const contentWrapper = document.createElement("div");
+        contentWrapper.className = "menu-item-content";
+        
+        const categorySpan = document.createElement("span");
+        categorySpan.className = "category-name";
+        categorySpan.textContent = w.name.split(" — ")[0];
+        
+        const spawnCodeSpan = document.createElement("span");
+        spawnCodeSpan.className = "spawn-code";
+        spawnCodeSpan.textContent = w.name.split(" — ")[1] || "";
+        
+        contentWrapper.appendChild(categorySpan);
+        contentWrapper.appendChild(spawnCodeSpan);
+        
+        item.appendChild(contentWrapper);
+        list.appendChild(item);
+      });
+      setTimeout(updateSidebarHeight, 100);
+    }
+    if(d.action==="update_pedchanger"){
+      const list=document.getElementById("pedchanger-list");
+      list.innerHTML="";
+      (d.peds||[]).forEach((p)=>{
+        const item=document.createElement("div");
+        item.className="menu-item";
+        item.dataset.id=p.id;
+        if(p.category) {
+          item.dataset.category = p.category;
+        }
+        
+        const contentWrapper = document.createElement("div");
+        contentWrapper.className = "menu-item-content";
+        
+        const categorySpan = document.createElement("span");
+        categorySpan.className = "category-name";
+        categorySpan.textContent = p.name.split(" — ")[0];
+        
+        const spawnCodeSpan = document.createElement("span");
+        spawnCodeSpan.className = "spawn-code";
+        spawnCodeSpan.textContent = p.name.split(" — ")[1] || "";
+        
+        contentWrapper.appendChild(categorySpan);
+        contentWrapper.appendChild(spawnCodeSpan);
+        
+        item.appendChild(contentWrapper);
+        list.appendChild(item);
+      });
+      setTimeout(updateSidebarHeight, 100);
+    }
+    if(d.action==="set_player_header"){
+      document.getElementById("player-header").textContent=`${d.name} [${d.id}] – ${Math.floor(d.dist)}m`;
+      window.currentPlayerId = d.id;
+    }
+
+    // Update menu items (for input boxes)
+    if(d.action==="update_menu"){
+      if(d.menu && d.items) {
+        menuData[d.menu] = d.items;
+        if(currentMenu === d.menu) {
+          populateSubmenu(d.menu);
+        }
+      }
+    }
+  });
+})();
+</script>
+</body>
+</html>
